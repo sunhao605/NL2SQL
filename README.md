@@ -81,6 +81,29 @@ npm run dev
 
 勿将 `.env` 提交到 Git。
 
+## 发布到 GitHub（NL2SQL）
+
+本地已完成 `git init` 与首次提交。首次推送需登录 GitHub CLI：
+
+```bash
+# 1. 安装并登录（仅需一次）
+brew install gh          # 或见 https://cli.github.com/
+gh auth login
+
+# 2. 创建远程仓库 NL2SQL 并推送
+chmod +x scripts/publish-github.sh
+./scripts/publish-github.sh
+```
+
+仓库地址：<https://github.com/sunhao605/NL2SQL>（若你的 GitHub 用户名不同，可设置 `GITHUB_USER=你的用户名` 再执行脚本）。
+
+也可在 GitHub 网页 **New repository** 创建名为 `NL2SQL` 的空仓库后执行：
+
+```bash
+git remote add origin git@github.com:<你的用户名>/NL2SQL.git
+git push -u origin main
+```
+
 ## Linear
 
 开发任务在 Linear 项目「智能问数平台」中按 Phase 跟踪（如 SUN-6 Phase0）。
