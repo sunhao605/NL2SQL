@@ -1,0 +1,25 @@
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+httpx>=0.27.0
+
+# DB
+sqlalchemy[asyncio]>=2.0
+aiosqlite>=0.19
+
+# Auth
+python-jose[cryptography]>=3.3
+passlib[bcrypt]>=1.7
+
+# OpenAI SDK (NL2SQL Agent 原生工具循环)
+openai>=1.0
+
+# LangChain + PackyAPI (OpenAI-compatible, 普通对话)
+langchain>=0.3.0
+langchain-openai>=0.2.0
+langchain-core>=0.3.0
+
+# dev / test
+pytest>=8.0.0
+pytest-asyncio>=0.23.0

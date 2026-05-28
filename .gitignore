@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+backend/data/
+backend/data/packy_probe/
+backend/data/deepseek_probe/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Test / build
+.coverage
+htmlcov/
+.pytest_cache/

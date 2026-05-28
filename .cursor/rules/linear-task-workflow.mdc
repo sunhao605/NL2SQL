@@ -1,0 +1,222 @@
+---
+description: 口语任务 + Markdown 计划（phase1/2…）同步 Linear Todo，并推荐 Git 分支
+alwaysApply: true
+---
+
+# 任务管理（Linear + 分支 + Markdown 计划）
+
+- **口语**：「开始做登录」→ 更新状态 + 推荐分支  
+- **Markdown 计划**：`phase1`、`phase2`… → 批量同步为 Linear **Todo**  
+
+执行时**必须**调用 Linear MCP（`user-Linear`），不要只口头答应。
+
+## 配置（修改这里即可）
+
+```yaml
+project:
+  name: "智能问数平台"      # Linear 项目名（list_issues / save_issue 的 project 参数）
+  team: "NL2SQL"            # Linear 团队名（当前 workspace 团队；Issue Key 为 SUN）
+branch:
+  prefix: "feat"            # 分支前缀：feat | fix | chore | phase
+  main: "main"              # 集成分支名
+status_map:                 # 口语 → Linear state（按你团队工作流改名）
+  todo: "Todo"              # 待办 /  backlog
+  start: "In Progress"      # 开始做 / 开工 / 着手
+  review: "In Review"       # 提测 / 待 review / 联调完
+  done: "Done"              # 做完 / 完成 / 上线
+  blocked: "Blocked"        # 卡住 / 阻塞
+plan_sync:                  # Markdown 计划 → Linear
+  default_state: "Todo"     # 新建 issue 的初始状态（对应 status_map.todo）
+  title_prefix: ""          # 可选，如 "[智能问数] "，会加在每条 issue 标题前
+  labels: []                # 可选，如 ["phase-plan"]
+  parent_milestone: ""      # 可选，整批计划挂到同一 milestone 名
+```
+
+> 首次使用前：用 `list_issue_statuses`（team=配置里的 team）核对 `status_map` / `plan_sync.default_state` 是否与 Linear 一致。
+
+---
+
+## 触发条件
+
+**口语任务**
+
+- 开始做 X / 开工 X / 搞一下 X / 做 X 功能
+- 完成 X / X 做完了 / 搞定 X
+- 更新任务 / 同步 Linear / 改状态
+- 查一下 X 的任务 / 当前进行中的 issue
+
+**Markdown 计划同步**
+
+- 同步到 Linear / 导入 Linear / 计划建 todo
+- 附带或指向 Markdown（`docs/*.md`、消息里的 phase 列表）
+- 明确写出 `phase0`、`phase1`、`Phase 2` 等阶段计划
+
+---
+
+## Markdown 计划 → Linear Todo
+
+### 支持的 Markdown 格式
+
+从用户消息或指定文件中解析阶段，**任一种**即可：
+
+```markdown
+phase0：基础框架
+phase1：前端 UI + 登录
+phase2：后端接口
+```
+
+```markdown
+## Phase 1 — 前端 UI
+- 登录页
+- 三栏布局
+
+## Phase 2 — 后端 API
+```
+
+```markdown
+| Phase | 内容 |
+|-------|------|
+| 0 | 脚手架 |
+| 1 | UI |
+```
+
+**解析规则**
+
+| 元素 | 规则 |
+|------|------|
+| 阶段 ID | 匹配 `phase0`–`phase9` / `Phase 0`（不区分大小写） |
+| 标题 | 同行 `：`/`:` 后文字，或标题行 `# Phase N — xxx` 中的 xxx |
+| 子项 | 阶段下方 `-` 列表合并进 issue `description`（Markdown） |
+| 顺序 | 按 phase 数字升序；可设 `parentId` 串成父子（见下） |
+
+### 同步流程（必须执行）
+
+1. **解析**：得到列表 `[{ phase: 0, title: "基础框架", body: "…" }, …]`
+2. **去重**：对每个 `title`，`list_issues`（`team` + `project` + `query`=标题关键词）；已存在同标题 open issue → **跳过创建**，在报告中标注「已存在 KEY-xx」
+3. **创建**：`save_issue` 新建（**不要**传 `id`）：
+   - `title` = `{plan_sync.title_prefix}Phase{N}: {title}`（无标题则用 `Phase{N}`）
+   - `team` = 配置 `project.team`
+   - `project` = 配置 `project.name`
+   - `state` = `plan_sync.default_state`（通常为 Todo）
+   - `description` = 阶段说明 + 用户原文摘录 + 来源文件路径（若有）
+   - `labels` = `plan_sync.labels`（若配置了）
+   - `milestone` = `plan_sync.parent_milestone`（若配置了）
+4. **父子（可选）**：若用户要求「串起来」或计划有明确依赖，后一 phase 的 `parentId` = 前一 phase 新建 issue 的 identifier
+5. **汇报**：表格列出 Phase | Linear ID | 状态（新建/已存在/失败）
+
+### 同步触发话术示例
+
+| 用户说 | Agent 做 |
+|--------|----------|
+| 把这个计划同步到 Linear | 解析附件/路径 Markdown → 批量 `save_issue` |
+| 帮我建 phase 的 todo | 同上，默认 Todo |
+| 更新计划，phase3 新增了 | 仅创建 phase3；已有 phase0–2 不重复建 |
+
+### 计划同步回复格式
+
+```
+已同步 Markdown 计划 → Linear（项目：智能问数平台）
+
+| Phase | Issue     | 结果   |
+|-------|-----------|--------|
+| 0     | KEY-10    | 新建   |
+| 1     | KEY-11    | 新建   |
+| 2     | KEY-5     | 已存在 |
+
+共 3 条，新建 2，跳过 1。可在 Linear 项目视图查看。
+```
+
+---
+
+## 口语任务标准流程
+
+### 1. 解析任务
+
+从用户原话提取 **任务关键词**（如「登录」「NL2SQL」「Phase1 UI」），去掉「开始」「做」「一下」等虚词。
+
+### 2. 在 Linear 定位 Issue
+
+使用 MCP 服务器 **`user-Linear`**（调用前先读对应 tool schema）：
+
+1. `list_issues`，参数：`team` = 配置 `project.team`，`project` = 配置 `project.name`，`query` = 任务关键词，`limit` = 10
+2. 多条命中：选标题最相关的一条；无命中：询问是否 `save_issue` 新建（`title` + `team` + `project`）
+3. 仅一条高度相关时直接继续，并在回复中写明 issue 标识（如 `KEY-42`）
+
+### 3. 更新状态（按口语意图）
+
+| 用户说法示例 | `save_issue.state` |
+|-------------|-------------------|
+| 开始做 / 开工 / 着手 | `status_map.start` |
+| 做完了 / 完成 / 搞定 | `status_map.done` |
+| 卡住 / 阻塞 | `status_map.blocked` |
+| 待办 / 先记着 | `status_map.todo` |
+| 提测 / review | `status_map.review` |
+
+- 用 `save_issue`：`id` = issue 标识，`state` = 上表对应值
+- 若用户说「指派给我」：`assignee: "me"`
+- 更新后简短确认：issue 链接/ID、旧状态→新状态
+
+### 4. 推荐 Git 分支（每次「开始做」必须给出）
+
+根据任务关键词生成分支名，规则：
+
+```
+{branch.prefix}/{slug}
+```
+
+- `slug`：英文小写、连字符，2–4 个词（如 `login`、`phase1-ui`、`nl2sql-chat`）
+- 示例：`feat/login`、`feat/phase1-ui`
+- 在回复中输出：
+
+```bash
+git fetch origin
+git checkout {branch.main}
+git pull origin {branch.main}
+git checkout -b {branch.prefix}/{slug}
+```
+
+若当前已在相关分支（`git branch --show-current` 匹配 slug），说明「已在推荐分支，无需新建」。
+
+### 5. 回复格式（简洁）
+
+```
+任务：{标题} ({KEY-123})
+Linear：{旧状态} → {新状态}
+分支：feat/xxx
+下一步：…（可选一句实现提示）
+```
+
+---
+
+## 示例
+
+**用户**：把 docs 里的 phase 计划同步到 Linear
+
+**Agent 应**：
+
+1. 读取 `docs/PRD.md` 或用户指定 md 中的 Phase 0–3 表格/列表  
+2. 按「Markdown 计划 → Linear Todo」流程批量创建  
+3. 输出同步结果表，不自动改代码  
+
+**用户**：开始做登录功能
+
+**Agent 应**：
+
+1. `list_issues` query=登录
+2. `save_issue` id=… state=In Progress assignee=me（若适用）
+3. 推荐 `feat/login` 及 checkout 命令
+4. 不自动写业务代码，除非用户另提实现需求
+
+**用户**：登录做完了
+
+**Agent 应**：`save_issue` state=Done，并提示可 `git push` + 开 PR。
+
+---
+
+## 约束
+
+- **禁止**在规则或代码里写 Linear API Key；只用 MCP。
+- 配置与 Linear 实际状态不一致时，以 `list_issue_statuses` 为准并提示用户改 `status_map`。
+- 用户仅闲聊、与任务无关时不触发 Linear 操作。
+- 创建新 issue 前若已有同标题 open issue，优先更新而非重复创建（**计划同步**时跳过重复项，除非用户说「覆盖/重建」）。
+- 计划同步**只创建 Todo**，不自动设为 In Progress；开工某 phase 仍走「口语任务」流程。
